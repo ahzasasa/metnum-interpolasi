@@ -1,4 +1,4 @@
-# 1. tabel beda hingga (newton maju/mundur, gauss, stirling)
+# 1. tabel beda hingga (newton maju/mundur, gauss, stirling, diferensiasi)
 buat_tabel_beda <- function(x, y) {
   n <- length(x)
   mat <- matrix(NA, nrow = n, ncol = n + 1)
@@ -14,7 +14,7 @@ buat_tabel_beda <- function(x, y) {
   return(df)
 }
 
-# tabel beda terbagi (newton umum)
+# 2. tabel beda terbagi (newton umum)
 buat_tabel_beda_terbagi <- function(x, y) {
   n <- length(x)
   mat <- matrix(NA, nrow = n, ncol = n + 1)
@@ -104,8 +104,41 @@ stirling_delta <- function(x, y, x_eval, tab) {
   return(list(param = sprintf("p = %.4f (x0 = %g)", p, x[mid]), nilai = hasil))
 }
 
+# 4. metode diferensiasi numerik (turunan 1 dan 2)
+diff_newton_maju <- function(x, y, x_eval, tab) {
+  h <- x[2] - x[1]; p <- (x_eval - x[1]) / h
+  d1 <- tab[1, 3]; d2 <- tab[1, 4]; d3 <- tab[1, 5]; d4 <- tab[1, 6]
+  
+  y1 <- (1 / h) * (
+    d1 + ((2 * p - 1) / 2) * d2 +
+      ((3 * p^2 - 6 * p + 2) / 6) * d3 +
+      ((4 * p^3 - 18 * p^2 + 22 * p - 6) / 24) * d4
+  )
+  y2 <- (1 / h^2) * (
+    d2 + (p - 1) * d3 +
+      ((12 * p^2 - 36 * p + 22) / 24) * d4
+  )
+  return(list(param = sprintf("p = %.4f (x0 = %g)", p, x[1]), y1 = y1, y2 = y2))
+}
+
+diff_newton_mundur <- function(x, y, x_eval, tab) {
+  n <- length(x); h <- x[2] - x[1]; s <- (x_eval - x[n]) / h
+  n1 <- tab[n - 1, 3]; n2 <- tab[n - 2, 4]; n3 <- tab[n - 3, 5]; n4 <- tab[n - 4, 6]
+  
+  y1 <- (1 / h) * (
+    n1 + ((2 * s + 1) / 2) * n2 +
+      ((3 * s^2 + 6 * s + 2) / 6) * n3 +
+      ((4 * s^3 + 18 * s^2 + 22 * s + 6) / 24) * n4
+  )
+  y2 <- (1 / h^2) * (
+    n2 + (s + 1) * n3 +
+      ((12 * s^2 + 36 * s + 22) / 24) * n4
+  )
+  return(list(param = sprintf("s = %.4f (xn = %g)", s, x[n]), y1 = y1, y2 = y2))
+}
+
 # input data
-cat("Metode Interpolasi\n")
+cat("Metode Interpolasi & Diferensiasi Numerik\n")
 n <- as.integer(readline(prompt = "Masukkan jumlah data (n): "))
 
 x <- numeric(n)
@@ -145,6 +178,7 @@ repeat {
     next
   }
   
+  # hitung interpolasi
   r_nm <- newton_maju(x, y, x_eval, tab_beda)
   r_nb <- newton_mundur(x, y, x_eval, tab_beda)
   r_nu <- newton_umum(x, y, x_eval, tab_dd)
@@ -153,7 +187,7 @@ repeat {
   r_gb <- gauss_mundur(x, y, x_eval, tab_beda)
   r_st <- stirling_delta(x, y, x_eval, tab_beda)
   
-  rekap <- data.frame(
+  rekap_interp <- data.frame(
     Metode = c(
       "Interpolasi Newton Maju",
       "Interpolasi Newton Mundur",
@@ -174,5 +208,19 @@ repeat {
   )
   
   cat(sprintf("\nRekap hasil interpolasi pada x = %g ===\n", x_eval))
-  print(rekap, row.names = FALSE, right = FALSE)
+  print(rekap_interp, row.names = FALSE, right = FALSE)
+  
+  # hitung diferensiasi numerik
+  d_nm <- diff_newton_maju(x, y, x_eval, tab_beda)
+  d_nb <- diff_newton_mundur(x, y, x_eval, tab_beda)
+  
+  rekap_diff <- data.frame(
+    Metode = c("Newton Maju", "Newton Mundur"),
+    Parameter = c(d_nm$param, d_nb$param),
+    Turunan_1 = sprintf("%.6f", c(d_nm$y1, d_nb$y1)),
+    Turunan_2 = sprintf("%.6f", c(d_nm$y2, d_nb$y2))
+  )
+  
+  cat(sprintf("\nRekap hasil diferensiasi pada x = %g ===\n", x_eval))
+  print(rekap_diff, row.names = FALSE, right = FALSE)
 }
